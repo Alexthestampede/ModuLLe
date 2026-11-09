@@ -1,16 +1,20 @@
 """
 HTTP client utilities for ModuLLe AI providers
 """
+
 import time
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+from modulle.config import USER_AGENT
+
 from .logging_config import get_logger
 
 logger = get_logger(__name__)
 
 # Constants
-USER_AGENT = 'ModuLLe/0.1.0 (AI Provider Abstraction)'
 REQUEST_TIMEOUT = 30
 MAX_RETRIES = 3
 RETRY_DELAY = 2
@@ -30,20 +34,22 @@ def create_session(max_retries=MAX_RETRIES):
     session = requests.Session()
 
     # Set default headers
-    session.headers.update({
-        'User-Agent': USER_AGENT,
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate',
-        'Connection': 'keep-alive',
-    })
+    session.headers.update(
+        {
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.5",
+            "Accept-Encoding": "gzip, deflate",
+            "Connection": "keep-alive",
+        }
+    )
 
     # Configure retries with backoff
     retry_strategy = Retry(
         total=max_retries,
         backoff_factor=RETRY_BACKOFF,
         status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["HEAD", "GET", "OPTIONS", "POST"]
+        allowed_methods=["HEAD", "GET", "OPTIONS", "POST"],
     )
 
     adapter = HTTPAdapter(max_retries=retry_strategy)
@@ -113,7 +119,7 @@ def download_file(url, output_path, session=None, timeout=REQUEST_TIMEOUT):
     try:
         response = fetch_url(url, session=session, timeout=timeout, stream=True)
 
-        with open(output_path, 'wb') as f:
+        with open(output_path, "wb") as f:
             for chunk in response.iter_content(chunk_size=8192):
                 if chunk:
                     f.write(chunk)
@@ -150,8 +156,10 @@ def fetch_with_custom_retry(url, retry_count=3, delay=2, session=None):
 
         except requests.exceptions.RequestException as e:
             if attempt < retry_count - 1:
-                sleep_time = delay * (RETRY_BACKOFF ** attempt)
-                logger.warning(f"Attempt {attempt + 1} failed for {url}: {e}. Retrying in {sleep_time}s...")
+                sleep_time = delay * (RETRY_BACKOFF**attempt)
+                logger.warning(
+                    f"Attempt {attempt + 1} failed for {url}: {e}. Retrying in {sleep_time}s..."
+                )
                 time.sleep(sleep_time)
             else:
                 logger.error(f"All {retry_count} attempts failed for {url}: {e}")
