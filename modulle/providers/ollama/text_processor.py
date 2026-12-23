@@ -55,6 +55,8 @@ class OllamaTextProcessor(BaseTextProcessor):
         system_prompt: Optional[str] = None,
         temperature: float = DEFAULT_TEMPERATURE,
         max_tokens: Optional[int] = None,
+        keep_alive: Optional[str] = None,
+        think: Optional[bool] = None,
     ) -> Optional[str]:
         """
         Generate text from a prompt using Ollama.
@@ -71,7 +73,9 @@ class OllamaTextProcessor(BaseTextProcessor):
             prompt: User prompt/instruction
             system_prompt: System prompt to set model behavior (optional)
             temperature: Sampling temperature (0.0=deterministic, 1.0=creative)
-            max_tokens: Maximum tokens to generate (optional, not widely supported by Ollama)
+            max_tokens: Maximum tokens to generate (optional, passed as num_predict)
+            keep_alive: How long the model stays loaded (e.g. "30m")
+            think: False disables reasoning output on supported models
 
         Returns:
             Generated text string, or None on error
@@ -83,7 +87,13 @@ class OllamaTextProcessor(BaseTextProcessor):
             messages.append({"role": "user", "content": prompt})
 
             response = self.client.chat(
-                model=self.model, messages=messages, temperature=temperature
+                model=self.model,
+                messages=messages,
+                temperature=temperature,
+                keep_alive=keep_alive,
+                think=think,
+                num_predict=max_tokens,
+                repeat_penalty=1.1 if max_tokens else None,
             )
 
             if not response:
@@ -101,6 +111,8 @@ class OllamaTextProcessor(BaseTextProcessor):
         messages: List[Dict[str, Any]],
         temperature: float = DEFAULT_TEMPERATURE,
         max_tokens: Optional[int] = None,
+        keep_alive: Optional[str] = None,
+        think: Optional[bool] = None,
     ) -> Optional[str]:
         """
         Multi-turn chat interaction using Ollama.
@@ -109,13 +121,21 @@ class OllamaTextProcessor(BaseTextProcessor):
             messages: Conversation history as list of message dicts
             temperature: Sampling temperature (0.0=deterministic, 1.0=creative)
             max_tokens: Maximum tokens to generate (optional)
+            keep_alive: How long the model stays loaded (e.g. "30m")
+            think: False disables reasoning output on supported models
 
         Returns:
             Generated response string, or None on error
         """
         try:
             response = self.client.chat(
-                model=self.model, messages=messages, temperature=temperature
+                model=self.model,
+                messages=messages,
+                temperature=temperature,
+                keep_alive=keep_alive,
+                think=think,
+                num_predict=max_tokens,
+                repeat_penalty=1.1 if max_tokens else None,
             )
 
             if not response:
