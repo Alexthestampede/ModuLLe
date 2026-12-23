@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Issue tracking uses **bd** (beads). See "Session completion" below for the mandatory end-of-session workflow. Run `bd onboard` if bd has not been set up.
+Issue tracking uses **bd** (beads). Run `bd prime` for the full workflow. Issues live in a local Dolt database (`.beads/embeddeddolt/`) and sync through `bd dolt push/pull` to git data refs; `.beads/issues.jsonl` is a passive export, not the source of truth. See "Session completion" below for the mandatory end-of-session workflow.
 
 ## Commands
 
@@ -39,9 +39,9 @@ Use bd for task tracking:
 ```bash
 bd ready              # Find available work
 bd show <id>          # View issue details
-bd update <id> --status in_progress  # Claim work
+bd update <id> --claim  # Claim work atomically
 bd close <id>         # Complete work
-bd sync               # Sync with git
+bd dolt push          # Push beads data to the git remote
 ```
 
 **When ending a work session**, complete ALL steps below. Work is NOT complete until `git push` succeeds.
@@ -52,7 +52,7 @@ bd sync               # Sync with git
 4. Push to remote (mandatory):
    ```bash
    git pull --rebase
-   bd sync
+   bd dolt push
    git push
    git status  # MUST show "up to date with origin"
    ```
