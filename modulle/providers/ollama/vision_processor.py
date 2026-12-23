@@ -88,7 +88,11 @@ class OllamaVisionProcessor(BaseVisionProcessor):
             image_data: Base64-encoded image data
             prompt: Instruction describing what to analyze
             temperature: Sampling temperature (0.0=deterministic, 1.0=creative)
-            max_tokens: Maximum tokens to generate (optional)
+            max_tokens: Maximum tokens to generate (optional, passed as num_predict)
+            keep_alive: How long the model stays loaded (e.g. "30m")
+            think: False disables reasoning output on supported models
+            system_prompt: System prompt; use this for long instructions so
+                small instruct models follow them instead of continuing them
 
         Returns:
             Analysis result as text string, or None on error
