@@ -119,7 +119,9 @@ class OllamaClient:
             logger.warning(f"Unexpected error unloading model {model}: {e}")
             return False
 
-    def generate(self, model, prompt, system=None, temperature=0.3, images=None):
+    def generate(self, model, prompt, system=None, temperature=0.3, images=None,
+                 keep_alive=None, think=None, num_predict=None, repeat_penalty=None,
+                 stop=None):
         """
         Generate text using Ollama.
 
@@ -129,6 +131,15 @@ class OllamaClient:
             system: System prompt (optional)
             temperature: Generation temperature
             images: List of base64-encoded images (for vision models)
+            keep_alive: How long the model stays loaded (e.g. "30m"). Ollama
+                unloads after 5 minutes idle, so without this every call after
+                a pause pays a full cold start.
+            think: False disables reasoning output on models that support it;
+                Ollama ignores it for models that do not.
+            num_predict: Cap on generated tokens. Without a cap a looping model
+                can echo the whole context back.
+            repeat_penalty: Sampling repetition penalty.
+            stop: Optional list of stop sequences.
 
         Returns:
             Generated text, or None on error
@@ -141,11 +152,23 @@ class OllamaClient:
                 "options": {"temperature": temperature},
             }
 
+            if num_predict is not None:
+                payload["options"]["num_predict"] = int(num_predict)
+            if repeat_penalty is not None:
+                payload["options"]["repeat_penalty"] = float(repeat_penalty)
+            if stop:
+                payload["options"]["stop"] = list(stop)
+
             if system:
                 payload["system"] = system
 
             if images:
                 payload["images"] = images
+
+            if keep_alive:
+                payload["keep_alive"] = keep_alive
+            if think is not None:
+                payload["think"] = think
 
             logger.debug(f"Sending request to Ollama model: {model}")
             response = requests.post(
@@ -178,7 +201,8 @@ class OllamaClient:
             logger.error(f"Unexpected error in Ollama generation: {e}")
             return None
 
-    def chat(self, model, messages, temperature=0.3):
+    def chat(self, model, messages, temperature=0.3, keep_alive=None, think=None,
+             num_predict=None, repeat_penalty=None):
         """
         Chat using Ollama chat API.
 
@@ -186,6 +210,10 @@ class OllamaClient:
             model: Model name to use
             messages: List of message dicts with 'role' and 'content'
             temperature: Generation temperature
+            keep_alive: How long the model stays loaded (e.g. "30m")
+            think: False disables reasoning output on supported models
+            num_predict: Cap on generated tokens (loop protection)
+            repeat_penalty: Sampling repetition penalty
 
         Returns:
             Generated response, or None on error
@@ -197,6 +225,16 @@ class OllamaClient:
                 "stream": False,
                 "options": {"temperature": temperature},
             }
+
+            if num_predict is not None:
+                payload["options"]["num_predict"] = int(num_predict)
+            if repeat_penalty is not None:
+                payload["options"]["repeat_penalty"] = float(repeat_penalty)
+
+            if keep_alive:
+                payload["keep_alive"] = keep_alive
+            if think is not None:
+                payload["think"] = think
 
             logger.debug(f"Sending chat request to Ollama model: {model}")
             response = requests.post(
