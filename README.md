@@ -143,6 +143,35 @@ result = vision_processor.analyze_image(
 )
 ```
 
+### Ollama generation options
+
+Ollama-specific tuning is available as optional keyword arguments on the text
+and vision processors (and on `OllamaClient.generate()`/`chat()` directly):
+
+```python
+_, processor, vision = create_ai_client('ollama', text_model='qwen3.5:4b')
+
+processor.generate(
+    prompt="...",
+    max_tokens=400,        # -> num_predict
+    num_ctx=8192,          # context window (tokens)
+    top_p=0.9,             # nucleus sampling
+    top_k=40,              # top-k sampling
+    repeat_last_n=512,     # tokens considered by the repetition penalty
+    repeat_penalty=1.15,   # (client-level; processors use 1.1 when max_tokens is set)
+    keep_alive="30m",      # avoid cold starts between calls
+    think=False,           # disable reasoning output on thinking models
+)
+
+vision.analyze_image(
+    image_data=b64, prompt="Describe this image",
+    system_prompt="Be terse",   # long instructions belong here, not in prompt
+    num_ctx=8192, top_p=0.9, top_k=40, repeat_last_n=512,
+)
+```
+
+All are optional and omitted from the request when unset.
+
 ## 💡 Philosophy: Build Your Logic with Prompts
 
 ModuLLe doesn't include methods like `detect_clickbait()` or `generate_title()` - instead, you build these using `generate()`:

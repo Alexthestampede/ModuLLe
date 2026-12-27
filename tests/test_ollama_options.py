@@ -1,5 +1,6 @@
 """
-Tests for Ollama generation options: keep_alive, think, num_predict, etc.
+Tests for Ollama generation options: keep_alive, think, num_predict, sampling
+controls (num_ctx, top_p, top_k, repeat_last_n).
 """
 
 from unittest.mock import MagicMock, patch
@@ -42,6 +43,10 @@ class TestClientGenerateOptions:
                 num_predict=64,
                 repeat_penalty=1.1,
                 stop=["\n\n"],
+                num_ctx=8192,
+                top_p=0.9,
+                top_k=40,
+                repeat_last_n=512,
             )
         sent = mock_post.call_args.kwargs["json"]
         assert sent["keep_alive"] == "30m"
@@ -49,6 +54,10 @@ class TestClientGenerateOptions:
         assert sent["options"]["num_predict"] == 64
         assert sent["options"]["repeat_penalty"] == pytest.approx(1.1)
         assert sent["options"]["stop"] == ["\n\n"]
+        assert sent["options"]["num_ctx"] == 8192
+        assert sent["options"]["top_p"] == pytest.approx(0.9)
+        assert sent["options"]["top_k"] == 40
+        assert sent["options"]["repeat_last_n"] == 512
 
     def test_omitted_when_unset(self):
         client = OllamaClient(base_url="http://localhost:11434")
@@ -60,8 +69,8 @@ class TestClientGenerateOptions:
         sent = mock_post.call_args.kwargs["json"]
         assert "keep_alive" not in sent
         assert "think" not in sent
-        assert "num_predict" not in sent["options"]
-        assert "stop" not in sent["options"]
+        for option in ("num_predict", "num_ctx", "top_p", "top_k", "repeat_last_n", "stop"):
+            assert option not in sent["options"]
 
 
 class TestClientChatOptions:
@@ -78,24 +87,45 @@ class TestClientChatOptions:
                 think=False,
                 num_predict=32,
                 repeat_penalty=1.05,
+                num_ctx=4096,
+                top_p=0.8,
+                top_k=20,
+                repeat_last_n=256,
             )
         sent = mock_post.call_args.kwargs["json"]
         assert sent["keep_alive"] == "30m"
         assert sent["think"] is False
         assert sent["options"]["num_predict"] == 32
         assert sent["options"]["repeat_penalty"] == pytest.approx(1.05)
+        assert sent["options"]["num_ctx"] == 4096
+        assert sent["options"]["top_p"] == pytest.approx(0.8)
+        assert sent["options"]["top_k"] == 20
+        assert sent["options"]["repeat_last_n"] == 256
 
 
 class TestTextProcessorForwarding:
     def test_generate_uses_chat_with_options(self):
         tp = OllamaTextProcessor(model="m", base_url="http://localhost:11434")
         with patch.object(tp.client, "chat", return_value="ok") as mock_chat:
-            out = tp.generate(prompt="hi", max_tokens=16, keep_alive="10m", think=False)
+            out = tp.generate(
+                prompt="hi",
+                max_tokens=16,
+                keep_alive="10m",
+                think=False,
+                num_ctx=8192,
+                top_p=0.9,
+                top_k=40,
+                repeat_last_n=512,
+            )
         assert out == "ok"
         kwargs = mock_chat.call_args.kwargs
         assert kwargs["keep_alive"] == "10m"
         assert kwargs["think"] is False
         assert kwargs["num_predict"] == 16
+        assert kwargs["num_ctx"] == 8192
+        assert kwargs["top_p"] == pytest.approx(0.9)
+        assert kwargs["top_k"] == 40
+        assert kwargs["repeat_last_n"] == 512
 
     def test_chat_does_not_crash_and_forwards_options(self):
         # Regression: chat() referenced undefined keep_alive/think and
@@ -107,12 +137,20 @@ class TestTextProcessorForwarding:
                 max_tokens=8,
                 keep_alive="30m",
                 think=True,
+                num_ctx=4096,
+                top_p=0.8,
+                top_k=20,
+                repeat_last_n=256,
             )
         assert out == "ok"
         kwargs = mock_chat.call_args.kwargs
         assert kwargs["keep_alive"] == "30m"
         assert kwargs["think"] is True
         assert kwargs["num_predict"] == 8
+        assert kwargs["num_ctx"] == 4096
+        assert kwargs["top_p"] == pytest.approx(0.8)
+        assert kwargs["top_k"] == 20
+        assert kwargs["repeat_last_n"] == 256
 
 
 class TestVisionProcessorForwarding:
@@ -126,6 +164,10 @@ class TestVisionProcessorForwarding:
                 keep_alive="30m",
                 think=False,
                 system_prompt="Be terse",
+                num_ctx=8192,
+                top_p=0.9,
+                top_k=40,
+                repeat_last_n=512,
             )
         assert out == "a cat"
         kwargs = mock_gen.call_args.kwargs
@@ -134,3 +176,7 @@ class TestVisionProcessorForwarding:
         assert kwargs["system"] == "Be terse"
         assert kwargs["num_predict"] == 20
         assert kwargs["images"] == ["<b64>"]
+        assert kwargs["num_ctx"] == 8192
+        assert kwargs["top_p"] == pytest.approx(0.9)
+        assert kwargs["top_k"] == 40
+        assert kwargs["repeat_last_n"] == 512

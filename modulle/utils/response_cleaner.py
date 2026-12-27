@@ -31,9 +31,13 @@ _THINK_LONE_CLOSE_RE = re.compile(r"\A.*?" + _THINK_CLOSE_TAG, re.DOTALL | re.IG
 
 # Common chain-of-thought openers seen on Qwen3.8 / Nemotron / Ornith family
 # models when tags are missing entirely (e.g. "We need answer user: ...")
+# NOTE: "okay" alone must not count - plain answers routinely start with
+# "Okay!"/"Okay, ..." and were being discarded. It only counts as reasoning
+# when followed by a reasoning continuation ("okay, let's ...", "okay so ...").
 _REASONING_START_RE = re.compile(
     r"^(?:we need (?:to )?(?:answer|respond|generate|summarize|analyze|determine)|"
-    r"okay,?(?: let'?s| so)?|let'?s (?:think|analyze|break|see|me)|"
+    r"okay,?\s+(?:let'?s|so|now|we (?:need|should|will)|i (?:will|'ll|need|should))\b|"
+    r"let'?s (?:think|analyze|break|see|me)|"
     r"(?:the|this) (?:user|question|article|request) (?:wants|asks|is)|"
     r"i (?:will|'ll|should|need to) (?:answer|respond|summarize|generate|analyze)|"
     r"first,?(?: let'?s| i)?)\b",

@@ -57,6 +57,10 @@ class OllamaTextProcessor(BaseTextProcessor):
         max_tokens: Optional[int] = None,
         keep_alive: Optional[str] = None,
         think: Optional[bool] = None,
+        num_ctx: Optional[int] = None,
+        top_p: Optional[float] = None,
+        top_k: Optional[int] = None,
+        repeat_last_n: Optional[int] = None,
     ) -> Optional[str]:
         """
         Generate text from a prompt using Ollama.
@@ -76,6 +80,10 @@ class OllamaTextProcessor(BaseTextProcessor):
             max_tokens: Maximum tokens to generate (optional, passed as num_predict)
             keep_alive: How long the model stays loaded (e.g. "30m")
             think: False disables reasoning output on supported models
+            num_ctx: Context window size in tokens (e.g. 8192)
+            top_p: Nucleus sampling probability (e.g. 0.9)
+            top_k: Top-k sampling cutoff (e.g. 40)
+            repeat_last_n: Tokens considered by the repetition penalty (e.g. 512)
 
         Returns:
             Generated text string, or None on error
@@ -94,6 +102,10 @@ class OllamaTextProcessor(BaseTextProcessor):
                 think=think,
                 num_predict=max_tokens,
                 repeat_penalty=1.1 if max_tokens else None,
+                num_ctx=num_ctx,
+                top_p=top_p,
+                top_k=top_k,
+                repeat_last_n=repeat_last_n,
             )
 
             if not response:
@@ -113,6 +125,10 @@ class OllamaTextProcessor(BaseTextProcessor):
         max_tokens: Optional[int] = None,
         keep_alive: Optional[str] = None,
         think: Optional[bool] = None,
+        num_ctx: Optional[int] = None,
+        top_p: Optional[float] = None,
+        top_k: Optional[int] = None,
+        repeat_last_n: Optional[int] = None,
     ) -> Optional[str]:
         """
         Multi-turn chat interaction using Ollama.
@@ -123,6 +139,10 @@ class OllamaTextProcessor(BaseTextProcessor):
             max_tokens: Maximum tokens to generate (optional)
             keep_alive: How long the model stays loaded (e.g. "30m")
             think: False disables reasoning output on supported models
+            num_ctx: Context window size in tokens (e.g. 8192)
+            top_p: Nucleus sampling probability (e.g. 0.9)
+            top_k: Top-k sampling cutoff (e.g. 40)
+            repeat_last_n: Tokens considered by the repetition penalty (e.g. 512)
 
         Returns:
             Generated response string, or None on error
@@ -136,6 +156,10 @@ class OllamaTextProcessor(BaseTextProcessor):
                 think=think,
                 num_predict=max_tokens,
                 repeat_penalty=1.1 if max_tokens else None,
+                num_ctx=num_ctx,
+                top_p=top_p,
+                top_k=top_k,
+                repeat_last_n=repeat_last_n,
             )
 
             if not response:

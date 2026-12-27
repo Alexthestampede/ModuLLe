@@ -58,6 +58,10 @@ class OllamaVisionProcessor(BaseVisionProcessor):
         keep_alive: Optional[str] = None,
         think: Optional[bool] = None,
         system_prompt: Optional[str] = None,
+        num_ctx: Optional[int] = None,
+        top_p: Optional[float] = None,
+        top_k: Optional[int] = None,
+        repeat_last_n: Optional[int] = None,
     ) -> Optional[str]:
         """
         Analyze an image with a custom prompt using Ollama.
@@ -93,6 +97,10 @@ class OllamaVisionProcessor(BaseVisionProcessor):
             think: False disables reasoning output on supported models
             system_prompt: System prompt; use this for long instructions so
                 small instruct models follow them instead of continuing them
+            num_ctx: Context window size in tokens (e.g. 8192)
+            top_p: Nucleus sampling probability (e.g. 0.9)
+            top_k: Top-k sampling cutoff (e.g. 40)
+            repeat_last_n: Tokens considered by the repetition penalty (e.g. 512)
 
         Returns:
             Analysis result as text string, or None on error
@@ -107,6 +115,10 @@ class OllamaVisionProcessor(BaseVisionProcessor):
                 think=think,
                 system=system_prompt,
                 num_predict=max_tokens,
+                num_ctx=num_ctx,
+                top_p=top_p,
+                top_k=top_k,
+                repeat_last_n=repeat_last_n,
             )
 
             if not response:

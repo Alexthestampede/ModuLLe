@@ -23,7 +23,7 @@ Example usage:
     )
 """
 
-__version__ = "20261103.1"
+__version__ = "20261227.1"
 __author__ = "Extracted from DailyFeedSanity"
 
 from .base import BaseAIClient, BaseTextProcessor

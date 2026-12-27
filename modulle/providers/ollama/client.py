@@ -102,9 +102,7 @@ class OllamaClient:
                 headers=self._headers,
             )
             if not response.ok:
-                logger.warning(
-                    f"Failed to unload model {model}: HTTP {response.status_code}"
-                )
+                logger.warning(f"Failed to unload model {model}: HTTP {response.status_code}")
                 return False
             data = response.json()
             if data.get("done_reason") == "unload" or data.get("done"):
@@ -119,9 +117,23 @@ class OllamaClient:
             logger.warning(f"Unexpected error unloading model {model}: {e}")
             return False
 
-    def generate(self, model, prompt, system=None, temperature=0.3, images=None,
-                 keep_alive=None, think=None, num_predict=None, repeat_penalty=None,
-                 stop=None):
+    def generate(
+        self,
+        model,
+        prompt,
+        system=None,
+        temperature=0.3,
+        images=None,
+        keep_alive=None,
+        think=None,
+        num_predict=None,
+        repeat_penalty=None,
+        stop=None,
+        num_ctx=None,
+        top_p=None,
+        top_k=None,
+        repeat_last_n=None,
+    ):
         """
         Generate text using Ollama.
 
@@ -140,6 +152,13 @@ class OllamaClient:
                 can echo the whole context back.
             repeat_penalty: Sampling repetition penalty.
             stop: Optional list of stop sequences.
+            num_ctx: Context window size (tokens). Sets how much prompt +
+                history the model can see; Ollama's default is often too
+                small (2048/4096) for long prompts.
+            top_p: Nucleus sampling probability (e.g. 0.9).
+            top_k: Top-k sampling cutoff (e.g. 40).
+            repeat_last_n: How many recent tokens the repetition penalty
+                looks back over (e.g. 512).
 
         Returns:
             Generated text, or None on error
@@ -158,6 +177,14 @@ class OllamaClient:
                 payload["options"]["repeat_penalty"] = float(repeat_penalty)
             if stop:
                 payload["options"]["stop"] = list(stop)
+            if num_ctx is not None:
+                payload["options"]["num_ctx"] = int(num_ctx)
+            if top_p is not None:
+                payload["options"]["top_p"] = float(top_p)
+            if top_k is not None:
+                payload["options"]["top_k"] = int(top_k)
+            if repeat_last_n is not None:
+                payload["options"]["repeat_last_n"] = int(repeat_last_n)
 
             if system:
                 payload["system"] = system
@@ -201,8 +228,20 @@ class OllamaClient:
             logger.error(f"Unexpected error in Ollama generation: {e}")
             return None
 
-    def chat(self, model, messages, temperature=0.3, keep_alive=None, think=None,
-             num_predict=None, repeat_penalty=None):
+    def chat(
+        self,
+        model,
+        messages,
+        temperature=0.3,
+        keep_alive=None,
+        think=None,
+        num_predict=None,
+        repeat_penalty=None,
+        num_ctx=None,
+        top_p=None,
+        top_k=None,
+        repeat_last_n=None,
+    ):
         """
         Chat using Ollama chat API.
 
@@ -214,6 +253,11 @@ class OllamaClient:
             think: False disables reasoning output on supported models
             num_predict: Cap on generated tokens (loop protection)
             repeat_penalty: Sampling repetition penalty
+            num_ctx: Context window size (tokens)
+            top_p: Nucleus sampling probability (e.g. 0.9)
+            top_k: Top-k sampling cutoff (e.g. 40)
+            repeat_last_n: Tokens considered by the repetition penalty
+                (e.g. 512)
 
         Returns:
             Generated response, or None on error
@@ -230,6 +274,14 @@ class OllamaClient:
                 payload["options"]["num_predict"] = int(num_predict)
             if repeat_penalty is not None:
                 payload["options"]["repeat_penalty"] = float(repeat_penalty)
+            if num_ctx is not None:
+                payload["options"]["num_ctx"] = int(num_ctx)
+            if top_p is not None:
+                payload["options"]["top_p"] = float(top_p)
+            if top_k is not None:
+                payload["options"]["top_k"] = int(top_k)
+            if repeat_last_n is not None:
+                payload["options"]["repeat_last_n"] = int(repeat_last_n)
 
             if keep_alive:
                 payload["keep_alive"] = keep_alive
