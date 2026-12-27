@@ -172,6 +172,28 @@ vision.analyze_image(
 
 All are optional and omitted from the request when unset.
 
+#### Context discovery and budgeting
+
+Ask the server how much the model can actually see, then trim a long chat to
+fit instead of guessing:
+
+```python
+from modulle.utils import fit_messages
+
+client, processor, _ = create_ai_client('ollama', text_model='qwen3.5:4b')
+
+ctx = client.context_length('qwen3.5:4b') or 8192   # e.g. 32768, 128000
+system, messages = fit_messages("You are terse.", history, max_tokens=ctx)
+messages = ([{"role": "system", "content": system}] if system else []) + messages
+
+processor.chat(messages, num_ctx=ctx)
+```
+
+`client.model_info(model)` returns context length, family, parameter size,
+quantization, and capabilities (5-minute cache). `fit_messages()` drops oldest
+turns first, then a leading assistant turn, then truncates the system prompt,
+always keeping the newest message and reserving room for the reply.
+
 ## 💡 Philosophy: Build Your Logic with Prompts
 
 ModuLLe doesn't include methods like `detect_clickbait()` or `generate_title()` - instead, you build these using `generate()`:

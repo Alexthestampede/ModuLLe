@@ -2,7 +2,8 @@
 Base Ollama client for RSS Feed Processor
 """
 
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
@@ -11,6 +12,10 @@ from modulle.utils.logging_config import get_logger
 from modulle.utils.response_cleaner import clean_response
 
 logger = get_logger(__name__.replace("modulle.providers.", ""))
+
+# /api/show metadata cache: (base_url, model) -> (fetched_at, info)
+_MODEL_INFO_CACHE: Dict[Tuple[str, str], Tuple[float, Dict[str, Any]]] = {}
+_MODEL_INFO_TTL = 300  # seconds
 
 
 class OllamaClient:
@@ -116,6 +121,78 @@ class OllamaClient:
         except Exception as e:
             logger.warning(f"Unexpected error unloading model {model}: {e}")
             return False
+
+    def model_info(self, model: str) -> Dict[str, Any]:
+        """
+        Return model metadata from Ollama's /api/show.
+
+        Results are cached for 5 minutes per (server, model). On error an
+        empty dict is returned.
+
+        Returns:
+            Dict with keys:
+                - 'context_length': max context window in tokens, or None
+                - 'family': model family (e.g. 'qwen35')
+                - 'parameter_size': e.g. '4B'
+                - 'quantization': e.g. 'Q4_K_M'
+                - 'capabilities': e.g. ['completion', 'tools', 'vision']
+        """
+        cache_key = (self.base_url, model)
+        now = time.time()
+        cached = _MODEL_INFO_CACHE.get(cache_key)
+        if cached and now - cached[0] < _MODEL_INFO_TTL:
+            return dict(cached[1])
+
+        try:
+            response = requests.post(
+                f"{self.api_url}/show",
+                json={"model": model, "verbose": False},
+                timeout=self.request_timeout,
+                headers=self._headers,
+            )
+            if not response.ok:
+                logger.error(f"Ollama show failed: {_error_message(response)}")
+                return {}
+            payload = response.json()
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Failed to read model info for {model}: {e}")
+            return {}
+        except Exception as e:
+            logger.error(f"Unexpected error reading model info: {e}")
+            return {}
+
+        # Context length is stored under family-specific keys such as
+        # 'qwen35.context_length'; take the largest value present.
+        model_info = payload.get("model_info") or {}
+        context = 0
+        for key, value in model_info.items():
+            if key.endswith("context_length") and isinstance(value, (int, float)):
+                context = max(context, int(value))
+
+        details = payload.get("details") or {}
+        info = {
+            "context_length": context or None,
+            "family": details.get("family") or "",
+            "parameter_size": details.get("parameter_size") or "",
+            "quantization": details.get("quantization_level") or "",
+            "capabilities": payload.get("capabilities") or [],
+        }
+        _MODEL_INFO_CACHE[cache_key] = (now, info)
+        logger.debug(
+            f"Model info for {model}: context={info['context_length']}, "
+            f"capabilities={info['capabilities']}"
+        )
+        return dict(info)
+
+    def context_length(self, model: str) -> Optional[int]:
+        """
+        Return a model's maximum context window in tokens, or None if unknown.
+
+        Use this to pick a sane ``num_ctx`` instead of guessing:
+
+            >>> ctx = client.context_length("qwen3.5:4b") or 8192
+        """
+        return self.model_info(model).get("context_length")
 
     def generate(
         self,
